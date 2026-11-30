@@ -13,7 +13,7 @@ export default function Navbar() {
   useEffect(() => {
     if (!menuOpen) return;
     function onKey(event: KeyboardEvent) { if (event.key === "Escape") { setMenuOpen(false); menuButton.current?.focus(); } }
-    function onResize() { if (window.innerWidth >= 1280) setMenuOpen(false); }
+    function onResize() { if (window.innerWidth >= 1024) setMenuOpen(false); }
     window.addEventListener("keydown", onKey);
     window.addEventListener("resize", onResize);
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("resize", onResize); };
