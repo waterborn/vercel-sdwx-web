@@ -8,7 +8,7 @@ import { emptyDraft, type InquiryType } from "@/data/rfq";
 const types: { value: InquiryType; label: string }[] = [
   { value: "Bulk Quote", label: "Bulk Quote" },
   { value: "Sample Box", label: "Sample Box ($39)" },
-  { value: "OEM Project", label: "OEM/Custom Project" },
+  { value: "OEM Project", label: "OEM / Custom Project" },
 ];
 const initial = { inquiryType: "Bulk Quote" as InquiryType, contactName: "", email: "", notes: "", website: "" };
 
@@ -74,7 +74,7 @@ export default function QuickInquiry() {
           <p className="overline text-glintic-sage-dark mb-5">Your brief, beautifully simple</p>
           <h2 className="section-title">A few details.<br />A considered next step.</h2>
           <p className="lead text-glintic-slate mt-6">Samples, a studio refresh or your own private-label collection. Tell us what you have in mind — no long product checklist required.</p>
-          <p className="text-sm text-glintic-muted mt-5">Share a G-series reference, quantity, branding idea and destination in your notes. Our team will confirm the details before quoting.</p>
+          <p className="text-sm text-glintic-muted mt-5">Share the product names, quantity, branding idea and destination in your notes. Our team will confirm the details before quoting. Need a full brief? The detailed quote form is available from every page.</p>
           {company.email && <a href={`mailto:${company.email}`} className="link-underline text-sm mt-5">{company.email}</a>}
         </div>
         <div className="lg:col-span-7 quick-inquiry-panel">
@@ -102,7 +102,7 @@ export default function QuickInquiry() {
                   <label className="field">Contact Name *<input ref={nameRef} name="contactName" autoComplete="name" required maxLength={100} value={draft.contactName} onChange={(event) => update("contactName", event.target.value)} /></label>
                   <label className="field">Business Email *<input name="email" type="email" autoComplete="email" required maxLength={254} value={draft.email} onChange={(event) => update("email", event.target.value)} /></label>
                 </div>
-                <label className="field">Target Products &amp; Notes *<textarea name="notes" rows={5} required maxLength={2000} value={draft.notes} onChange={(event) => update("notes", event.target.value)} placeholder="e.g., G-01 Foldable Mat 100 pcs with custom laser logo, shipping to California 90210" /><span className="text-xs font-normal text-glintic-muted">{draft.notes.length} / 2,000 characters</span></label>
+                <label className="field">Target Products &amp; Notes *<textarea name="notes" rows={5} required maxLength={2000} value={draft.notes} onChange={(event) => update("notes", event.target.value)} placeholder="e.g. Foldable Mat, 100 pcs, custom logo, shipping to California." /><span className="text-xs font-normal text-glintic-muted">{draft.notes.length} / 2,000 characters</span></label>
                 <div hidden inert aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" value={draft.website} onChange={(event) => update("website", event.target.value)} /></label></div>
               </fieldset>
               <p className="text-xs text-glintic-muted">These details are used to handle your inquiry via business email and Resend, not for marketing. Read our <Link href="/legal#privacy" className="underline" target="_blank" rel="noopener noreferrer">privacy notice (opens a new tab)</Link>.</p>

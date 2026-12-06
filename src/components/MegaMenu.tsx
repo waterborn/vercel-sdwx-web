@@ -87,12 +87,13 @@ export default function MegaMenu() {
               <a href={column.href} className="mega-heading" aria-current={activeCat === column.slug && !activeSeries ? "page" : undefined} onClick={() => close()}>
                 <span className="overline text-glintic-sage-dark">Collection {column.number}</span>
                 <span className="mt-2 block font-medium">{column.name}</span>
+                <span className="mega-note mt-1">{column.families}</span>
+                <span className="mega-note mt-2">Explore Collection →</span>
               </a>
               <ul className="mt-4 space-y-1">
                 {column.items.map((item) => (
                   <li key={item.id}>
                     <a href={item.href} onClick={() => close()} className="mega-item" aria-current={activeCat === column.slug && activeSeries === item.id ? "page" : undefined}>
-                      <span className="overline text-glintic-sage-dark">{item.id}</span>
                       <span>{item.name}</span>
                       {item.skuIds.length === 0 && <span className="mega-note">Made-to-Order</span>}
                       {item.id === "G-02" && <span className="mega-note">Cork option on request</span>}

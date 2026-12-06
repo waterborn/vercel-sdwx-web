@@ -64,13 +64,18 @@ await test("URL 非法参数归一、价格退出、分页与排序可重建", (
   assert.equal(view.catalogResults({ ...view.initialView, cat: "more" }).length,19);
   assert.equal(view.catalogResults({ ...view.initialView, series: "G-06" }).length,0);
 });
-await test("Task1 五集合归属、47/19 与 19 条导航系列保持一致", () => {
+await test("Task2 五集合归属、G-16 迁移与 19 条导航系列保持一致", () => {
   assert.deepEqual(catalog.collections.map((c) => c.slug), ["yoga-essentials", "pilates-sculpt", "restorative", "fascia-recovery", "studio-retail"]);
-  assert.deepEqual(catalog.collections.map((c) => view.catalogResults({ ...view.initialView, cat: c.slug }).length), [4, 12, 4, 10, 17]);
+  assert.deepEqual(catalog.collections.map((c) => view.catalogResults({ ...view.initialView, cat: c.slug }).length), [9, 12, 4, 10, 12]);
   assert.equal(catalog.seriesById["G-10"].collection, "yoga-essentials");
+  assert.equal(catalog.seriesById["G-16"].collection, "yoga-essentials");
   assert.equal(catalog.seriesById["G-04"].collection, "pilates-sculpt");
   assert.equal(catalog.seriesById["G-03"].collection, "fascia-recovery");
   assert.equal(catalog.seriesById["G-08"].collection, "fascia-recovery");
+  const yogaColumn = megaColumns.find((column) => column.slug === "yoga-essentials");
+  const retailColumn = megaColumns.find((column) => column.slug === "studio-retail");
+  assert.ok(yogaColumn.items.some((item) => item.id === "G-16"));
+  assert.equal(retailColumn.items.some((item) => item.id === "G-16"), false);
   const items = megaColumns.flatMap((column) => column.items);
   assert.equal(items.length, 19);
   assert.equal(new Set(items.map((item) => item.id)).size, 19);
@@ -79,7 +84,38 @@ await test("Task1 五集合归属、47/19 与 19 条导航系列保持一致", (
     assert.equal(state.series, item.id);
     assert.equal(state.cat, item.collection);
     assert.equal(view.catalogResults(state).length, item.skuIds.length);
+    // 客户可见链接只能带公开 slug，内部 G 编号不得出现在 URL 中。
+    assert.equal(/G-\d\d/.test(item.href), false, `导航链接暴露编号: ${item.href}`);
+    assert.ok(item.href.includes(`series=${item.slug}`), `导航链接缺少公开 slug: ${item.href}`);
   }
+});
+await test("Task2 前后台字段分离与五集合模板文案完整", () => {
+  assert.equal(catalog.catalogReferenceNote, "Catalog reference. Specifications, MOQ and availability are confirmed by quote.");
+  assert.equal("range" in catalog.collections[0], false);
+  for (const collection of catalog.collections) {
+    assert.ok(collection.families.length > 0);
+    assert.ok(collection.description.length > 0);
+    assert.ok(collection.positioningNote.length > 0);
+    assert.ok(collection.useCases.length >= 3);
+    assert.equal(collection.statusNote, catalog.catalogReferenceNote);
+  }
+  for (const product of catalog.products) {
+    assert.equal(product.internalSku, product.id);
+    assert.equal(product.publicName, product.name);
+    assert.equal(product.productCode, product.seriesId);
+  }
+});
+await test("系列 URL 使用公开 slug，旧 G 编号链接仍归一", () => {
+  const bySlug = view.parseView("?cat=yoga-essentials&series=yoga-mat-series");
+  assert.equal(bySlug.series, "G-01");
+  assert.equal(view.viewUrl(bySlug, "https://glinticstudio.com/products"), "/products?cat=yoga-essentials&series=yoga-mat-series");
+  const legacy = view.parseView("?cat=yoga-essentials&series=G-01");
+  assert.equal(legacy.series, "G-01");
+  assert.equal(view.viewUrl(legacy, "https://glinticstudio.com/products"), "/products?cat=yoga-essentials&series=yoga-mat-series");
+  assert.equal(view.parseView("?series=G-18&cat=all").series, "");
+  assert.equal(view.parseView("?series=yoga-mat-series").series, "G-01");
+  assert.equal(new Set(catalog.series.map((group) => group.slug)).size, 19);
+  for (const group of catalog.series) assert.equal(/G-\d\d/.test(group.slug), false);
 });
 await test("五条旧集合链接归一，迁出系列仍保留筛选与附加参数", () => {
   for (const [old, next] of Object.entries(view.legacyCategories)) {
@@ -171,7 +207,7 @@ try {
     const payload = JSON.parse(calls[0].init.body);
     assert.deepEqual(payload.to,["team@example.invalid"]);
     assert.equal(payload.reply_to,"ada@gmail.com");
-    assert.ok(payload.text.includes("SKU: eva-yoga-blocks | Series: G-02"));
+    assert.ok(payload.text.includes("Product code: G-02 | Internal SKU: eva-yoga-blocks"));
     assert.ok(payload.text.includes("Made-to-Order"));
     assert.equal("html" in payload,false);
     assert.equal(calls[0].init.headers["Idempotency-Key"],calls[1].init.headers["Idempotency-Key"]);
@@ -241,6 +277,7 @@ if (httpArgument) {
       const html = await response.text();
       assert.ok(html.includes('lang="en"'));
       assert.ok(html.includes("og:image"));
+      assert.equal(/G-\d\d/.test(html), false, `${path} 的 HTML 暴露内部编号`);
       assert.equal(/href="https:\/\/(?:www\.)?alibaba\.com/.test(html),false);
       assert.equal(/priceMin|priceMax|detailUrl/.test(html),false);
       if (path === "/products") assert.equal((html.match(/class="product-card group"/g) ?? []).length,24);

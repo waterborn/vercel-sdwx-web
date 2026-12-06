@@ -1,4 +1,4 @@
-import { collections, products, series } from "./products";
+import { collections, products, series, seriesById } from "./products";
 export const PAGE_SIZE = 24;
 export const legacyCategories: Readonly<Record<string, string>> = {
   "yoga-pilates-essentials": "yoga-essentials",
@@ -16,7 +16,9 @@ export function parseView(search: string): CatalogView {
   const legacy = Object.hasOwn(legacyCategories, requestedCat);
   const cat = legacy ? legacyCategories[requestedCat] : requestedCat;
   const sort = params.get("sort") ?? "curated";
-  const group = series.find((entry) => entry.id === params.get("series"));
+  // 客户可见 links 只带公开 slug；旧链接中的内部 G 编号仍然可解析并会被归一为 slug。
+  const requestedSeries = params.get("series") ?? "";
+  const group = series.find((entry) => entry.slug === requestedSeries) ?? series.find((entry) => entry.id === requestedSeries);
   // 旧集合中的系列可能已迁出；有合法系列时保留用户原本的选择。
   const validCat = legacy && group ? group.collection : cat === "all" || cat === "more" || collections.some((entry) => entry.slug === cat) ? cat : "all";
   const requestedLimit = Number(params.get("limit") ?? PAGE_SIZE);
@@ -28,7 +30,7 @@ export function viewUrl(view: CatalogView, href: string): string {
   if (view.cat === "all") url.searchParams.delete("cat"); else url.searchParams.set("cat", view.cat);
   if (view.sort === "curated") url.searchParams.delete("sort"); else url.searchParams.set("sort", view.sort);
   if (view.limit === PAGE_SIZE) url.searchParams.delete("limit"); else url.searchParams.set("limit", String(view.limit));
-  if (view.series) url.searchParams.set("series", view.series); else url.searchParams.delete("series");
+  if (view.series) url.searchParams.set("series", Object.hasOwn(seriesById, view.series) ? seriesById[view.series].slug : view.series); else url.searchParams.delete("series");
   return `${url.pathname}${url.search}${url.hash}`;
 }
 export function catalogResults(view: CatalogView) {

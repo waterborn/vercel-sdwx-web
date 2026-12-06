@@ -48,7 +48,7 @@ export async function POST(request: Request) {
   const targetLines = data.targets.map((id) => {
     if (id === "sample-box") return "GLINTIC Sample Box (US$39 reference; content, shipping and terms to confirm)";
     const product = Object.hasOwn(productById, id) ? productById[id] : undefined;
-    if (product) return `${product.name} | SKU: ${product.id} | Series: ${product.seriesId ?? "More From GLINTIC"} | ${product.specs}`;
+    if (product) return `${product.publicName} | Product code: ${product.productCode ?? "Not mapped"} | Internal SKU: ${product.internalSku} | ${product.specs}`;
     const group = seriesById[id];
     return `${group.id}: ${group.name}${group.skuIds.length ? "" : " | Made-to-Order inquiry; feasibility to confirm"}`;
   });
