@@ -5,6 +5,8 @@ import AnnouncementBar from "@/components/AnnouncementBar";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import RfqProvider from "@/components/RfqProvider";
+import InquiryListDrawer from "@/components/InquiryListDrawer";
+import InquiryFeedback from "@/components/InquiryFeedback";
 import JsonLd from "@/components/JsonLd";
 import { ogImage, organizationSchema, siteDescription, siteName, siteUrl, themeColor, websiteSchema } from "@/data/site";
 // 文档允许范围内的开发字体组合，最终品牌字体仍可由业务方确认。
@@ -24,5 +26,5 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor, width: "device-width", initialScale: 1 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode; }>) {
-  return <html lang="en" className={`${cormorant.variable} ${jakarta.variable} h-full antialiased`}><body><JsonLd data={organizationSchema} /><JsonLd data={websiteSchema} /><RfqProvider><a href="#main-content" className="skip-link">Skip to content</a><AnnouncementBar /><Navbar />{children}<Footer /></RfqProvider></body></html>;
+  return <html lang="en" className={`${cormorant.variable} ${jakarta.variable} h-full antialiased`}><body><JsonLd data={organizationSchema} /><JsonLd data={websiteSchema} /><RfqProvider><a href="#main-content" className="skip-link">Skip to content</a><AnnouncementBar /><Navbar />{children}<Footer /><InquiryListDrawer /><InquiryFeedback /></RfqProvider></body></html>;
 }

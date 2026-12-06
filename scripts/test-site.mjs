@@ -18,6 +18,7 @@ const viewUrl = await moduleUrl("../src/data/catalog-view.ts", { "./products": p
 const validationUrl = await moduleUrl("../src/lib/rfq-validation.ts", { "../data/rfq": rfqUrl });
 const routeUrl = await moduleUrl("../src/app/api/rfq/route.ts", { "@/data/products": productsUrl, "@/lib/rfq-validation": validationUrl });
 const navigationUrl = await moduleUrl("../src/data/navigation.ts", { "./products": productsUrl });
+const inquiryUrl = await moduleUrl("../src/lib/inquiry-list.ts", { "../data/products": productsUrl });
 const { megaColumns } = await import(navigationUrl);
 const catalog = await import(productsUrl);
 const view = await import(viewUrl);
@@ -116,6 +117,30 @@ await test("系列 URL 使用公开 slug，旧 G 编号链接仍归一", () => {
   assert.equal(view.parseView("?series=yoga-mat-series").series, "G-01");
   assert.equal(new Set(catalog.series.map((group) => group.slug)).size, 19);
   for (const group of catalog.series) assert.equal(/G-\d\d/.test(group.slug), false);
+});
+await test("Task3 询盘清单去重、只接受目录内产品并限制上限", async () => {
+  const { inquiryAllowedIds, inquiryItemLimit, sanitizeInquiryIds, toggleInquiryId, parseStoredInquiryIds, serializeInquiryIds } = await import(inquiryUrl);
+  // 五个集合的代表 SKU 与系列编号都可加入，Sample Box 由 Inquiry Type 表达，不进入清单。
+  for (const id of ["floor-exercise-mat", "silicone-resistance-band", "cork-massage-roller", "iyengar-yoga-bolster", "women-yoga-socks", "G-01", "G-19"]) assert.equal(inquiryAllowedIds.has(id), true, id);
+  assert.equal(inquiryAllowedIds.has("sample-box"), false);
+  assert.equal(inquiryAllowedIds.has("G-18"), false);
+  assert.deepEqual(sanitizeInquiryIds(["floor-exercise-mat", "floor-exercise-mat", "G-18", 42, "__proto__", "eva-yoga-blocks"]), ["floor-exercise-mat", "eva-yoga-blocks"]);
+  assert.deepEqual(toggleInquiryId([], "eva-yoga-blocks"), ["eva-yoga-blocks"]);
+  assert.deepEqual(toggleInquiryId(["eva-yoga-blocks"], "eva-yoga-blocks"), []);
+  assert.deepEqual(toggleInquiryId(["eva-yoga-blocks", "floor-exercise-mat"], "floor-exercise-mat"), ["eva-yoga-blocks"]);
+  const all = catalog.products.map((product) => product.id);
+  assert.equal(sanitizeInquiryIds(all).length, inquiryItemLimit);
+  assert.equal(sanitizeInquiryIds([...all, ...all]).length, inquiryItemLimit);
+});
+await test("Task3 本地存储解析容错且不引入未知编号", async () => {
+  const { parseStoredInquiryIds, serializeInquiryIds } = await import(inquiryUrl);
+  assert.deepEqual(parseStoredInquiryIds(null), []);
+  assert.deepEqual(parseStoredInquiryIds("not json"), []);
+  assert.deepEqual(parseStoredInquiryIds("null"), []);
+  assert.deepEqual(parseStoredInquiryIds(JSON.stringify({ v: 1, ids: ["eva-yoga-blocks", "bad-id", "G-18"] })), ["eva-yoga-blocks"]);
+  assert.deepEqual(parseStoredInquiryIds(JSON.stringify(["eva-yoga-blocks"])), ["eva-yoga-blocks"]);
+  assert.deepEqual(parseStoredInquiryIds(JSON.stringify({ v: 1, ids: "eva-yoga-blocks" })), []);
+  assert.deepEqual(parseStoredInquiryIds(serializeInquiryIds(["G-01", "eva-yoga-blocks"])), ["G-01", "eva-yoga-blocks"]);
 });
 await test("五条旧集合链接归一，迁出系列仍保留筛选与附加参数", () => {
   for (const [old, next] of Object.entries(view.legacyCategories)) {
@@ -278,6 +303,9 @@ if (httpArgument) {
       assert.ok(html.includes('lang="en"'));
       assert.ok(html.includes("og:image"));
       assert.equal(/G-\d\d/.test(html), false, `${path} 的 HTML 暴露内部编号`);
+      assert.ok(html.includes('id="inquiry-list-drawer"'), `${path} 缺少询盘清单抽屉`);
+      assert.ok(html.includes("Your Shortlist"), `${path} 缺少 Shortlist 入口`);
+      if (path === "/products") assert.ok(html.includes("Add to Inquiry List"), `${path} 缺少加入清单按钮`);
       assert.equal(/href="https:\/\/(?:www\.)?alibaba\.com/.test(html),false);
       assert.equal(/priceMin|priceMax|detailUrl/.test(html),false);
       if (path === "/products") assert.equal((html.match(/class="product-card group"/g) ?? []).length,24);

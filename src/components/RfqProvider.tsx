@@ -5,8 +5,10 @@ import Link from "next/link";
 import { collections, products, series, productById, seriesById } from "@/data/products";
 import { company } from "@/data/company";
 import { customizationOptions, emptyDraft, inquiryTypes, quantityRanges, type InquiryType, type RfqDraft } from "@/data/rfq";
+import { clearInquiryItems, getInquirySnapshot } from "@/lib/inquiry-list-store";
+import { lockPageScroll, unlockPageScroll } from "@/lib/scroll-lock";
 
-type OpenOptions = { type?: InquiryType; target?: string; };
+type OpenOptions = { type?: InquiryType; target?: string; targets?: string[]; };
 type RfqContextValue = { open: (options?: OpenOptions) => void; menuOpen: boolean; setMenuOpen: (open: boolean) => void; isOpen: boolean; };
 const RfqContext = createContext<RfqContextValue | null>(null);
 export function useRfq() {
@@ -31,7 +33,6 @@ export default function RfqProvider({ children }: { children: ReactNode; }) {
   const nameRef = useRef<HTMLInputElement>(null);
   const successRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
-  const scrollBefore = useRef("");
   const submissionRef = useRef<{ id: string; fingerprint: string; } | null>(null);
   const submittingRef = useRef(false);
   const dirtyRef = useRef(false);
@@ -44,16 +45,18 @@ export default function RfqProvider({ children }: { children: ReactNode; }) {
   function open(options: OpenOptions = {}) {
     triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setMenuOpen(false);
-    if (options.type || options.target) {
-      setDraft((current) => ({ ...current, inquiryType: options.type ?? "Bulk Quote", targets: [...new Set([...current.targets.filter((id) => id !== "sample-box"), ...(options.type === "Sample Box" ? ["sample-box"] : []), ...(options.target ? [options.target] : [])])] }));
+    // 任何询盘入口都读取当前 Inquiry List，保证已选产品自动带入同一份表单。
+    const listIds = getInquirySnapshot().ids;
+    const explicit = [...(options.targets ?? []), ...(options.target ? [options.target] : [])];
+    if (listIds.length || explicit.length || options.type) {
+      setDraft((current) => ({ ...current, inquiryType: options.type ?? current.inquiryType, targets: [...new Set([...current.targets.filter((id) => id !== "sample-box"), ...listIds, ...explicit, ...(options.type === "Sample Box" ? ["sample-box"] : [])])] }));
     }
     setStatus("idle");
     setMessage("");
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) {
-      scrollBefore.current = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
       dialog.showModal();
+      lockPageScroll();
       setIsOpen(true);
       requestAnimationFrame(() => nameRef.current?.focus());
     }
@@ -65,7 +68,7 @@ export default function RfqProvider({ children }: { children: ReactNode; }) {
   }
   function afterClose() {
     setIsOpen(false);
-    document.body.style.overflow = scrollBefore.current;
+    unlockPageScroll();
     if (triggerRef.current?.getClientRects().length) triggerRef.current.focus();
     else document.querySelector<HTMLButtonElement>('button[aria-controls="mobile-menu"]')?.focus();
   }
@@ -90,8 +93,10 @@ export default function RfqProvider({ children }: { children: ReactNode; }) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "We could not send your request. Please try again.");
       setStatus("success");
-      setMessage("Your request has been accepted for delivery to the GLINTIC team. This is not an order confirmation.");
+      setMessage("Thank you. We received your selected products and project details. Our team will review the request and reply with specifications, MOQ, lead time and freight.");
       dirtyRef.current = false;
+      // 提交成功后清空本地清单并更新头部数量；失败时清单保持不变以便修正重试。
+      clearInquiryItems(true);
       setDraft(emptyDraft());
       submissionRef.current = null;
       requestAnimationFrame(() => successRef.current?.focus());
@@ -101,6 +106,8 @@ export default function RfqProvider({ children }: { children: ReactNode; }) {
     } finally { submittingRef.current = false; }
   }
   const sending = status === "sending";
+  // 标题反映当前带入的已选产品，避免客户再次确认“这份询盘包含什么”。
+  const selectedCount = draft.targets.filter((id) => id !== "sample-box").length;
   const fallbackBody = `Inquiry type: ${draft.inquiryType}\nName: ${draft.contactName}\nBusiness: ${draft.companyName}\nCountry: ${draft.country}\nPostal code: ${draft.noPostalCode ? "Not applicable" : draft.postalCode}\nItems: ${draft.targets.map(targetLabel).join("; ")}\nQuantity: ${draft.quantityRange} / ${draft.exactQuantity}\nCustomization: ${draft.customization.join(", ")}\nNotes: ${draft.notes}`;
   return (
     <RfqContext.Provider value={{ open, menuOpen, setMenuOpen, isOpen }}>
@@ -113,7 +120,7 @@ export default function RfqProvider({ children }: { children: ReactNode; }) {
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
       }}>
         <div className="flex items-center justify-between border-b border-glintic-line p-6 shrink-0 bg-glintic-cream">
-          <div><p className="overline text-glintic-muted mb-2">Let’s shape your studio</p><h2 id="rfq-title" className="card-title">Request a Quote</h2></div>
+          <div><p className="overline text-glintic-muted mb-2">Let’s shape your studio</p><h2 id="rfq-title" className="card-title">{selectedCount > 0 ? "Request a Quote for Selected Items" : "Request a Quote"}</h2></div>
           <button type="button" className="icon-btn hover:bg-glintic-sage-light" aria-label="Close quote request" onClick={close}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
         </div>
         <div className="rfq-scroll">
@@ -130,7 +137,7 @@ export default function RfqProvider({ children }: { children: ReactNode; }) {
               </div>
               <label className="check-option"><input type="checkbox" checked={draft.noPostalCode} onChange={(event) => update("noPostalCode", event.target.checked)} />My destination does not use postal codes.</label>
               {draft.inquiryType === "Sample Box" && <p className="rounded-lg bg-glintic-cork-light p-4 text-sm">Sample Box reference: US$39. Contents, shipping and any refund terms require confirmation. A PayPal invoice is issued offline after the details are agreed.</p>}
-              <fieldset><legend className="font-medium text-[13px] mb-2">Target Products <span className="font-normal">(optional)</span></legend>
+              <fieldset><legend className="font-medium text-[13px] mb-2">Selected products <span className="font-normal">(from your inquiry list, optional)</span></legend>
                 {draft.targets.length > 0 && <ul className="space-y-2 mb-3">{draft.targets.map((id) => <li key={id} className="bg-glintic-sage-light rounded-lg px-3 py-2 flex items-center gap-2 text-xs"><span className="flex-1 break-words">{targetLabel(id)}</span><button type="button" className="icon-btn" aria-label={`Remove ${targetLabel(id)}`} onClick={() => toggle("targets", id)}>×</button></li>)}</ul>}
                 <details className="rounded-lg border border-glintic-sage px-3"><summary className="min-h-11 flex items-center cursor-pointer text-sm">Choose product families or items</summary><div className="max-h-72 overflow-y-auto pb-3"><label className="check-option"><input type="checkbox" checked={draft.targets.includes("sample-box")} onChange={() => toggle("targets", "sample-box")} />GLINTIC Sample Box</label>{collections.map((collection) => <div key={collection.slug}><p className="overline mt-5 mb-2 text-glintic-sage-dark">{collection.name}</p>{series.filter((entry) => entry.collection === collection.slug).map((entry) => <label className="check-option" key={entry.id}><input type="checkbox" checked={draft.targets.includes(entry.id)} onChange={() => toggle("targets", entry.id)} />{entry.name}</label>)}</div>)}<p className="overline mt-5 mb-2">Individual products</p>{products.map((product) => <label className="check-option" key={product.id}><input type="checkbox" checked={draft.targets.includes(product.id)} onChange={() => toggle("targets", product.id)} />{product.name}</label>)}</div></details>
               </fieldset>

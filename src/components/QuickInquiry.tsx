@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { company } from "@/data/company";
+import { productById, seriesById } from "@/data/products";
 import { emptyDraft, type InquiryType } from "@/data/rfq";
+import { useInquiryList } from "@/lib/inquiry-list-store";
 
 const types: { value: InquiryType; label: string }[] = [
   { value: "Bulk Quote", label: "Bulk Quote" },
@@ -11,9 +13,16 @@ const types: { value: InquiryType; label: string }[] = [
   { value: "OEM Project", label: "OEM / Custom Project" },
 ];
 const initial = { inquiryType: "Bulk Quote" as InquiryType, contactName: "", email: "", notes: "", website: "" };
+function itemLabel(id: string) {
+  const product = Object.hasOwn(productById, id) ? productById[id] : undefined;
+  if (product) return product.name;
+  const group = Object.hasOwn(seriesById, id) ? seriesById[id] : undefined;
+  return group ? group.name : id;
+}
 
 export default function QuickInquiry() {
   const [draft, setDraft] = useState(initial);
+  const { ids: selectedIds, remove: removeItem, clear: clearList } = useInquiryList();
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
   const nameRef = useRef<HTMLInputElement>(null);
@@ -42,7 +51,7 @@ export default function QuickInquiry() {
       setMessage("Please enter your contact name and project notes.");
       return;
     }
-    const payload = { ...emptyDraft(), ...draft, noPostalCode: true, source: "quick" };
+    const payload = { ...emptyDraft(), ...draft, noPostalCode: true, source: "quick", targets: selectedIds };
     const fingerprint = JSON.stringify(payload);
     if (submissionRef.current?.fingerprint !== fingerprint) submissionRef.current = { fingerprint, id: crypto.randomUUID() };
     sendingRef.current = true;
@@ -58,6 +67,8 @@ export default function QuickInquiry() {
       if (!response.ok || result.accepted !== true) throw new Error(result.error ?? "We could not confirm your inquiry. Please retry with the same details.");
       setStatus("success");
       setDraft(initial);
+      // 与详细询盘一致：仅在提交成功后清空清单，失败时保留以便重试。
+      clearList(true);
       submissionRef.current = null;
       // 成功面板挂载后由 effect 聚焦，避免异步提交与 DOM 更新竞争。
     } catch (error) {
@@ -102,6 +113,11 @@ export default function QuickInquiry() {
                   <label className="field">Contact Name *<input ref={nameRef} name="contactName" autoComplete="name" required maxLength={100} value={draft.contactName} onChange={(event) => update("contactName", event.target.value)} /></label>
                   <label className="field">Business Email *<input name="email" type="email" autoComplete="email" required maxLength={254} value={draft.email} onChange={(event) => update("email", event.target.value)} /></label>
                 </div>
+                {selectedIds.length > 0 ? <div className="rounded-lg border border-glintic-line bg-glintic-cream p-4" id="quick-selected-products">
+                  <div className="flex items-center justify-between gap-3"><p className="overline text-glintic-sage-dark">Selected products ({selectedIds.length})</p><button type="button" className="text-xs underline underline-offset-4" onClick={() => clearList()}>Clear</button></div>
+                  <ul className="mt-3 flex flex-wrap gap-2">{selectedIds.map((id) => <li key={id} className="flex items-center gap-2 rounded-full bg-glintic-sage-light px-3 py-1 text-xs"><span className="break-all">{itemLabel(id)}</span><button type="button" className="icon-btn w-8! h-8!" aria-label={`Remove ${itemLabel(id)} from your inquiry list`} onClick={() => removeItem(id)}>×</button></li>)}</ul>
+                  <p className="text-xs text-glintic-muted mt-2">These products are sent together with this inquiry.</p>
+                </div> : <p className="text-xs text-glintic-muted">Your shortlist is empty — <Link href="/products" className="underline underline-offset-4">browse the collections</Link> to add products, or describe them below.</p>}
                 <label className="field">Target Products &amp; Notes *<textarea name="notes" rows={5} required maxLength={2000} value={draft.notes} onChange={(event) => update("notes", event.target.value)} placeholder="e.g. Foldable Mat, 100 pcs, custom logo, shipping to California." /><span className="text-xs font-normal text-glintic-muted">{draft.notes.length} / 2,000 characters</span></label>
                 <div hidden inert aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" value={draft.website} onChange={(event) => update("website", event.target.value)} /></label></div>
               </fieldset>
