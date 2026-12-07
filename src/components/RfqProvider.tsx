@@ -6,6 +6,7 @@ import { collections, products, series, productById, seriesById } from "@/data/p
 import { company } from "@/data/company";
 import { customizationOptions, emptyDraft, inquiryTypes, quantityRanges, type InquiryType, type RfqDraft } from "@/data/rfq";
 import { clearInquiryItems, getInquirySnapshot } from "@/lib/inquiry-list-store";
+import { inquiryListAria, inquiryListCopy } from "@/data/inquiry-list-copy";
 import { lockPageScroll, unlockPageScroll } from "@/lib/scroll-lock";
 
 type OpenOptions = { type?: InquiryType; target?: string; targets?: string[]; };
@@ -120,7 +121,7 @@ export default function RfqProvider({ children }: { children: ReactNode; }) {
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
       }}>
         <div className="flex items-center justify-between border-b border-glintic-line p-6 shrink-0 bg-glintic-cream">
-          <div><p className="overline text-glintic-muted mb-2">Let’s shape your studio</p><h2 id="rfq-title" className="card-title">{selectedCount > 0 ? "Request a Quote for Selected Items" : "Request a Quote"}</h2></div>
+          <div><p className="overline text-glintic-muted mb-2">Let’s shape your studio</p><h2 id="rfq-title" className="card-title">{selectedCount > 0 ? inquiryListCopy.requestQuote : "Request a Quote"}</h2></div>
           <button type="button" className="icon-btn hover:bg-glintic-sage-light" aria-label="Close quote request" onClick={close}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
         </div>
         <div className="rfq-scroll">
@@ -137,8 +138,8 @@ export default function RfqProvider({ children }: { children: ReactNode; }) {
               </div>
               <label className="check-option"><input type="checkbox" checked={draft.noPostalCode} onChange={(event) => update("noPostalCode", event.target.checked)} />My destination does not use postal codes.</label>
               {draft.inquiryType === "Sample Box" && <p className="rounded-lg bg-glintic-cork-light p-4 text-sm">Sample Box reference: US$39. Contents, shipping and any refund terms require confirmation. A PayPal invoice is issued offline after the details are agreed.</p>}
-              <fieldset><legend className="font-medium text-[13px] mb-2">Selected products <span className="font-normal">(from your inquiry list, optional)</span></legend>
-                {draft.targets.length > 0 && <ul className="space-y-2 mb-3">{draft.targets.map((id) => <li key={id} className="bg-glintic-sage-light rounded-lg px-3 py-2 flex items-center gap-2 text-xs"><span className="flex-1 break-words">{targetLabel(id)}</span><button type="button" className="icon-btn" aria-label={`Remove ${targetLabel(id)}`} onClick={() => toggle("targets", id)}>×</button></li>)}</ul>}
+              <fieldset><legend className="font-medium text-[13px] mb-2">{inquiryListCopy.selectedProducts} <span className="font-normal">(from your Inquiry List, optional)</span></legend>
+                {draft.targets.length > 0 && <ul className="space-y-2 mb-3">{draft.targets.map((id) => <li key={id} className="bg-glintic-sage-light rounded-lg px-3 py-2 flex items-center gap-2 text-xs"><span className="flex-1 break-words">{targetLabel(id)}</span><button type="button" className="icon-btn" aria-label={inquiryListAria.remove(targetLabel(id))} onClick={() => toggle("targets", id)}>×</button></li>)}</ul>}
                 <details className="rounded-lg border border-glintic-sage px-3"><summary className="min-h-11 flex items-center cursor-pointer text-sm">Choose product families or items</summary><div className="max-h-72 overflow-y-auto pb-3"><label className="check-option"><input type="checkbox" checked={draft.targets.includes("sample-box")} onChange={() => toggle("targets", "sample-box")} />GLINTIC Sample Box</label>{collections.map((collection) => <div key={collection.slug}><p className="overline mt-5 mb-2 text-glintic-sage-dark">{collection.name}</p>{series.filter((entry) => entry.collection === collection.slug).map((entry) => <label className="check-option" key={entry.id}><input type="checkbox" checked={draft.targets.includes(entry.id)} onChange={() => toggle("targets", entry.id)} />{entry.name}</label>)}</div>)}<p className="overline mt-5 mb-2">Individual products</p>{products.map((product) => <label className="check-option" key={product.id}><input type="checkbox" checked={draft.targets.includes(product.id)} onChange={() => toggle("targets", product.id)} />{product.name}</label>)}</div></details>
               </fieldset>
               {draft.inquiryType !== "Sample Box" && <div className="space-y-4"><label className="field">Order Quantity *<select required value={draft.quantityRange} onChange={(event) => update("quantityRange", event.target.value)}><option value="">Select a quantity range</option>{quantityRanges.map((range) => <option key={range} value={range}>{range} pcs</option>)}</select></label><label className="field">Exact Quantity (optional)<input type="number" min={10} max={10000000} step={10} inputMode="numeric" value={draft.exactQuantity} onChange={(event) => update("exactQuantity", event.target.value)} /><span className="text-glintic-muted text-xs font-normal">Use multiples of 10. This is a planning quantity, not a confirmed MOQ.</span></label></div>}

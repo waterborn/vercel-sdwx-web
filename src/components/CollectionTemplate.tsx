@@ -2,9 +2,10 @@ import type { ReactNode } from "react";
 import type { Collection } from "@/data/products";
 import { RfqTrigger } from "@/components/RfqProvider";
 import OpenInquiryList from "@/components/OpenInquiryList";
+import { inquiryListCopy } from "@/data/inquiry-list-copy";
 
 /* 五个 Collection 共用的集合页模板：
-   Hero → Positioning → Suitable Studios → Product Grid → Catalog Notice → Shortlist → Quote */
+   Hero → Positioning → Suitable Studios → Product Grid → Catalog Notice → Inquiry List → Quote */
 export default function CollectionTemplate({ collection, index, toolbar, children }: {
   collection: Collection;
   index: number;
@@ -34,7 +35,7 @@ export default function CollectionTemplate({ collection, index, toolbar, childre
       <p className="text-sm text-glintic-slate">{collection.statusNote}</p>
     </aside>
     <section className="mt-10 grid lg:grid-cols-12 gap-6 items-center rounded-xl border border-glintic-line bg-glintic-surface p-6 sm:p-8">
-      <div className="lg:col-span-7"><p className="overline text-glintic-sage-dark mb-3">Build your shortlist</p><h3 className="card-title">Bring the names you want to compare.</h3><p className="text-sm text-glintic-muted mt-3">Use “Add to Inquiry List” on any product above. Your choices stay together while you browse every collection, then go out in one quote request.</p></div>
+      <div className="lg:col-span-7"><p className="overline text-glintic-sage-dark mb-3">{inquiryListCopy.buildTitle}</p><h3 className="card-title">Bring the names you want to compare.</h3><p className="text-sm text-glintic-muted mt-3">Use “{inquiryListCopy.add}” on any product above. Your selections stay together while you browse this collection.</p></div>
       <div className="lg:col-span-5 flex lg:justify-end"><OpenInquiryList className="btn btn-primary w-full sm:w-auto" /></div>
     </section>
     <section className="mt-10 rounded-xl bg-glintic-sage-light p-7 sm:p-10 text-center">

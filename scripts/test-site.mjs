@@ -304,7 +304,7 @@ if (httpArgument) {
       assert.ok(html.includes("og:image"));
       assert.equal(/G-\d\d/.test(html), false, `${path} 的 HTML 暴露内部编号`);
       assert.ok(html.includes('id="inquiry-list-drawer"'), `${path} 缺少询盘清单抽屉`);
-      assert.ok(html.includes("Your Shortlist"), `${path} 缺少 Shortlist 入口`);
+      assert.ok(html.includes("Your Inquiry List"), `${path} 缺少 Inquiry List 入口`);
       if (path === "/products") assert.ok(html.includes("Add to Inquiry List"), `${path} 缺少加入清单按钮`);
       assert.equal(/href="https:\/\/(?:www\.)?alibaba\.com/.test(html),false);
       assert.equal(/priceMin|priceMax|detailUrl/.test(html),false);

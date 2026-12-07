@@ -6,6 +6,7 @@ import { company } from "@/data/company";
 import { productById, seriesById } from "@/data/products";
 import { emptyDraft, type InquiryType } from "@/data/rfq";
 import { useInquiryList } from "@/lib/inquiry-list-store";
+import { inquiryListAria, inquiryListCopy } from "@/data/inquiry-list-copy";
 
 const types: { value: InquiryType; label: string }[] = [
   { value: "Bulk Quote", label: "Bulk Quote" },
@@ -114,10 +115,10 @@ export default function QuickInquiry() {
                   <label className="field">Business Email *<input name="email" type="email" autoComplete="email" required maxLength={254} value={draft.email} onChange={(event) => update("email", event.target.value)} /></label>
                 </div>
                 {selectedIds.length > 0 ? <div className="rounded-lg border border-glintic-line bg-glintic-cream p-4" id="quick-selected-products">
-                  <div className="flex items-center justify-between gap-3"><p className="overline text-glintic-sage-dark">Selected products ({selectedIds.length})</p><button type="button" className="text-xs underline underline-offset-4" onClick={() => clearList()}>Clear</button></div>
-                  <ul className="mt-3 flex flex-wrap gap-2">{selectedIds.map((id) => <li key={id} className="flex items-center gap-2 rounded-full bg-glintic-sage-light px-3 py-1 text-xs"><span className="break-all">{itemLabel(id)}</span><button type="button" className="icon-btn w-8! h-8!" aria-label={`Remove ${itemLabel(id)} from your inquiry list`} onClick={() => removeItem(id)}>×</button></li>)}</ul>
-                  <p className="text-xs text-glintic-muted mt-2">These products are sent together with this inquiry.</p>
-                </div> : <p className="text-xs text-glintic-muted">Your shortlist is empty — <Link href="/products" className="underline underline-offset-4">browse the collections</Link> to add products, or describe them below.</p>}
+                  <div className="flex items-center justify-between gap-3"><p className="overline text-glintic-sage-dark">{inquiryListCopy.selectedProducts} ({selectedIds.length})</p><button type="button" className="text-xs underline underline-offset-4" onClick={() => clearList()}>{inquiryListCopy.clearAll}</button></div>
+                  <ul className="mt-3 flex flex-wrap gap-2">{selectedIds.map((id) => <li key={id} className="flex items-center gap-2 rounded-full bg-glintic-sage-light px-3 py-1 text-xs"><span className="break-all">{itemLabel(id)}</span><button type="button" className="icon-btn w-8! h-8!" aria-label={inquiryListAria.deleteItem(itemLabel(id))} onClick={() => removeItem(id)}>×</button></li>)}</ul>
+                  <p className="text-xs text-glintic-muted mt-2">{inquiryListCopy.selectedProductsHint}</p>
+                </div> : <p className="text-xs text-glintic-muted">{inquiryListCopy.emptyQuickLead} <Link href="/products" className="underline underline-offset-4">{inquiryListCopy.emptyQuickBrowse}</Link> {inquiryListCopy.emptyQuickTail}</p>}
                 <label className="field">Target Products &amp; Notes *<textarea name="notes" rows={5} required maxLength={2000} value={draft.notes} onChange={(event) => update("notes", event.target.value)} placeholder="e.g. Foldable Mat, 100 pcs, custom logo, shipping to California." /><span className="text-xs font-normal text-glintic-muted">{draft.notes.length} / 2,000 characters</span></label>
                 <div hidden inert aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" value={draft.website} onChange={(event) => update("website", event.target.value)} /></label></div>
               </fieldset>

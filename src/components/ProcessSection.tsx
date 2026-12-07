@@ -1,6 +1,6 @@
 import { RfqTrigger } from "@/components/RfqProvider";
 const steps = [
-  { title: "Select & Sample", text: "Build your shortlist and request a Sample Box. Confirm the materials and specifications before taking the next step." },
+  { title: "Select & Sample", text: "Build Your Inquiry List and request a Sample Box. Confirm the materials and specifications before taking the next step." },
   { title: "Brand Customization", text: "Explore laser engraving, woven branding, silicone embossing and Pantone color matching. The suitable process is confirmed for your chosen materials." },
   { title: "Studio-Grade QA", text: "Define incoming, in-process, finished-product and outgoing checks around your approved sample and requirements." },
   { title: "Delivery Planning", text: "DDP quoted per destination. Plan door-to-door delivery with agreed freight and duty terms; worldwide coverage is not assumed." },

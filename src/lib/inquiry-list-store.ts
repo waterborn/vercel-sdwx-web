@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { inquiryItemLimit, inquiryListStorageKey, parseStoredInquiryIds, serializeInquiryIds } from "@/lib/inquiry-list";
+import { inquiryListCopy } from "@/data/inquiry-list-copy";
 
 // 全站唯一清单状态：无登录、无数据库，浏览器 localStorage 即第一版持久层。
 export type InquirySnapshot = {
@@ -74,19 +75,19 @@ function commit(ids: string[], message?: string) {
 
 export function addInquiryItem(id: string) {
   if (snapshot.ids.includes(id)) {
-    publish({ ...snapshot, notice: notify("This product is already in your inquiry list.") });
+    publish({ ...snapshot, notice: notify(inquiryListCopy.duplicateNotice) });
     return;
   }
   if (snapshot.ids.length >= inquiryItemLimit) {
-    publish({ ...snapshot, notice: notify("Your inquiry list is full. Submit it or remove an item to add more.") });
+    publish({ ...snapshot, notice: notify(inquiryListCopy.fullNotice) });
     return;
   }
-  commit([...snapshot.ids, id], "Added to your inquiry list.");
+  commit([...snapshot.ids, id], inquiryListCopy.addedNotice);
 }
 
 export function removeInquiryItem(id: string) {
   if (!snapshot.ids.includes(id)) return;
-  commit(snapshot.ids.filter((entry) => entry !== id), "Removed from your inquiry list.");
+  commit(snapshot.ids.filter((entry) => entry !== id), inquiryListCopy.removedNotice);
 }
 
 export function toggleInquiryItem(id: string) {
@@ -96,7 +97,7 @@ export function toggleInquiryItem(id: string) {
 
 export function clearInquiryItems(silent = false) {
   if (!snapshot.ids.length) return;
-  commit([], silent ? undefined : "Your inquiry list is clear.");
+  commit([], silent ? undefined : inquiryListCopy.clearedNotice);
 }
 
 export function openInquiryDrawer() {

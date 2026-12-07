@@ -93,19 +93,17 @@ p { text-wrap: pretty; }
 .header-actions { display: none; gap: 8px; margin-left: auto; }
 .header-actions .btn { padding-inline: 16px; }
 .nav-link { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; font-size: 12px; color: var(--color-glintic-charcoal); }
-/* Shortlist 入口：宽屏显示完整文字，小屏只保留图标与数量徽标，点击区始终 44px。 */
-.shortlist-trigger { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding-inline: 10px; border: 1px solid var(--color-glintic-line-dark); border-radius: 999px; background: var(--color-glintic-surface); font-size: 12px; color: var(--color-glintic-charcoal); transition: background .25s, border-color .25s; }
-.shortlist-trigger:hover { background: var(--color-glintic-sage-light); border-color: var(--color-glintic-sage); }
-.shortlist-label { display: none; white-space: nowrap; }
-.shortlist-full { display: none; }
-.shortlist-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding-inline: 5px; border-radius: 999px; background: var(--color-glintic-sage-dark); color: var(--color-glintic-surface); font-size: 10px; line-height: 1; }
+/* Inquiry List 入口：1024px 起显示完整 Your Inquiry List，小屏只保留图标与数量徽标，点击区始终 44px。 */
+.inquiry-trigger { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding-inline: 10px; border: 1px solid var(--color-glintic-line-dark); border-radius: 999px; background: var(--color-glintic-surface); font-size: 12px; color: var(--color-glintic-charcoal); transition: background .25s, border-color .25s; }
+.inquiry-trigger:hover { background: var(--color-glintic-sage-light); border-color: var(--color-glintic-sage); }
+.inquiry-trigger-label { display: none; white-space: nowrap; }
+.inquiry-trigger-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding-inline: 5px; border-radius: 999px; background: var(--color-glintic-sage-dark); color: var(--color-glintic-surface); font-size: 10px; line-height: 1; }
 @media (min-width:1024px) {
-  .shortlist-trigger { border-color: transparent; background: transparent; padding-inline: 6px; }
-  .shortlist-label { display: inline; }
-  .shortlist-badge { display: none; }
+  .inquiry-trigger { border-color: transparent; background: transparent; padding-inline: 6px; }
+  .inquiry-trigger-label { display: inline; }
+  .inquiry-trigger-badge { display: none; }
 }
-@media (min-width:1280px) { .shortlist-full { display: inline; } }
-.mobile-shortlist { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--color-glintic-sage); border-radius: 8px; background: var(--color-glintic-sage-light); font-size: 13px; font-weight: 500; color: var(--color-glintic-sage-dark); }
+.mobile-inquiry { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--color-glintic-sage); border-radius: 8px; background: var(--color-glintic-sage-light); font-size: 13px; font-weight: 500; color: var(--color-glintic-sage-dark); }
 .inquiry-toggle-mark { font-size: 13px; line-height: 1; }
 .inquiry-toggle.is-selected { background: var(--color-glintic-sage-light); border-color: var(--color-glintic-sage); color: var(--color-glintic-sage-dark); }
 .inquiry-toast { position: fixed; left: 16px; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 45; max-width: min(320px, calc(100vw - 96px)); margin: 0; padding: 12px 16px; border: 1px solid var(--color-glintic-line); border-radius: 10px; background: var(--color-glintic-surface); box-shadow: var(--shadow-glintic-hover); font-size: 12px; color: var(--color-glintic-charcoal); animation: toast-in .2s ease-out; }
